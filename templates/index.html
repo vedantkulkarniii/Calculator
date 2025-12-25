@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="calculator">
+            <div class="display">
+                <input type="text" id="display" readonly>
+            </div>
+            <div class="buttons">
+                <!-- First row -->
+                <button class="btn operator" data-value="C">C</button>
+                <button class="btn operator" data-value="⌫">⌫</button>
+                <button class="btn operator" data-value="/">÷</button>
+                <button class="btn operator" data-value="*">×</button>
+                
+                <!-- Second row -->
+                <button class="btn number" data-value="7">7</button>
+                <button class="btn number" data-value="8">8</button>
+                <button class="btn number" data-value="9">9</button>
+                <button class="btn operator" data-value="-">−</button>
+                
+                <!-- Third row -->
+                <button class="btn number" data-value="4">4</button>
+                <button class="btn number" data-value="5">5</button>
+                <button class="btn number" data-value="6">6</button>
+                <button class="btn operator" data-value="+">+</button>
+                
+                <!-- Fourth row -->
+                <button class="btn number" data-value="1">1</button>
+                <button class="btn number" data-value="2">2</button>
+                <button class="btn number" data-value="3">3</button>
+                <button class="btn equals" data-value="=" rowspan="2">=</button>
+                
+                <!-- Fifth row -->
+                <button class="btn number zero-btn" data-value="0">0</button>
+                <button class="btn number" data-value=".">.</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const display = document.getElementById('display');
+            const buttons = document.querySelectorAll('.btn');
+            let currentExpression = '';
+            
+            // Add event listeners to all buttons
+            buttons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const value = this.getAttribute('data-value');
+                    
+                    switch(value) {
+                        case 'C':
+                            // Clear the display
+                            currentExpression = '';
+                            display.value = '';
+                            break;
+                            
+                        case '⌫':
+                            // Backspace - remove last character
+                            currentExpression = currentExpression.slice(0, -1);
+                            display.value = currentExpression;
+                            break;
+                            
+                        case '=':
+                            // Calculate the result
+                            if (currentExpression) {
+                                calculateResult();
+                            }
+                            break;
+                            
+                        default:
+                            // Add the value to the expression
+                            currentExpression += value;
+                            display.value = currentExpression;
+                    }
+                });
+            });
+            
+            // Keyboard support
+            document.addEventListener('keydown', function(event) {
+                const key = event.key;
+                
+                if (/[0-9+\-*/.]/.test(key)) {
+                    event.preventDefault();
+                    // Handle special cases for keyboard
+                    if (key === '*') {
+                        addToExpression('×');
+                    } else if (key === '/') {
+                        addToExpression('÷');
+                    } else {
+                        addToExpression(key);
+                    }
+                } else if (key === 'Enter' || key === '=') {
+                    event.preventDefault();
+                    calculateResult();
+                } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                    event.preventDefault();
+                    currentExpression = '';
+                    display.value = '';
+                } else if (key === 'Backspace') {
+                    event.preventDefault();
+                    currentExpression = currentExpression.slice(0, -1);
+                    display.value = currentExpression;
+                }
+            });
+            
+            function addToExpression(value) {
+                currentExpression += value;
+                display.value = currentExpression;
+            }
+            
+            function calculateResult() {
+                // Send the expression to the backend for calculation
+                fetch('/calculate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({expression: currentExpression})
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        display.value = 'Error: ' + data.error;
+                        currentExpression = '';
+                    } else {
+                        display.value = data.result;
+                        currentExpression = data.result.toString();
+                    }
+                })
+                .catch(error => {
+                    display.value = 'Error';
+                    currentExpression = '';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
